@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafaf7">
+  <title>GSPIM · Multi-Frame Rendering Dataflow · HPCA 2027</title>
+  <meta name="description" content="GSPIM accelerates dynamic 4D Gaussian Splatting with polymorphic PIM and a multi-frame rendering dataflow. Explore synchronized renderings, the dataflow, and results from HPCA 2027.">
+  <meta property="og:title" content="GSPIM — Across frames, reuse what persists.">
+  <meta property="og:description" content="A temporal-locality-aware 4D Gaussian Splatting accelerator. HPCA 2027.">
+  <meta property="og:image" content="https://madrid1011.github.io/GSPIM/media/flame_steak-poster.jpg">
+  <meta property="og:url" content="https://madrid1011.github.io/GSPIM/">
+  <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><nav class="nav wrap" aria-label="Main navigation">
+  <a class="brand" href="#"><img src="media/favicon.svg" alt="" width="28" height="28">GSPIM <span>HPCA ’27</span></a>
+  <div class="nav-links"><a href="#demo">In motion</a><a href="#dataflow">Dataflow</a><a href="#results">Results</a><a href="#artifact">Artifact</a></div>
+  <a class="nav-paper" href="https://arxiv.org/abs/2611.04804">Paper <span aria-hidden="true">↗</span></a>
+</nav></header>
+<main id="main">
+  <section class="hero wrap" aria-labelledby="paper-title">
+    <p class="eyebrow"><span class="status-dot"></span> Accepted to HPCA 2027</p>
+    <div class="wordmark" aria-hidden="true">GS<span>PIM</span><i></i></div>
+    <h1 id="paper-title"><span class="sr-only">GSPIM: </span>A Temporal-Locality-Aware 4D Gaussian Splatting Accelerator with Polymorphic PIM and Multi-Frame Rendering Dataflow</h1>
+    <p class="authors"><span><a href="https://madrid1011.github.io/">Zirui Ma</a><sup>1,2</sup></span><span>Zhihua Fan<sup>1,2,*</sup></span><span>Haibin Wu<sup>1,2</sup></span><span>Dongrui Fan<sup>3</sup></span><span>Xiaochun Ye<sup>1,2</sup></span><span>Wenming Li<sup>1,2,*</sup></span></p>
+    <div class="affiliations"><span><sup>1</sup> Institute of Computing Technology, Chinese Academy of Sciences</span><span><sup>2</sup> University of Chinese Academy of Sciences · <sup>3</sup> Ricore IC Technologies Ltd.</span><small>* Corresponding authors</small></div>
+    <div class="resource-links"><a class="button primary" href="https://arxiv.org/pdf/2611.04804">Read the paper <span aria-hidden="true">↗</span></a><a class="button" href="https://github.com/MAdrid1011/GSPIM">Code <span aria-hidden="true">↗</span></a><a class="button" href="https://doi.org/10.5281/zenodo.21447096">Artifact <span aria-hidden="true">↗</span></a><a class="button" href="#citation">BibTeX <span aria-hidden="true">↓</span></a></div>
+  </section>
+
+  <section id="demo" class="wrap demo-section" aria-labelledby="demo-title">
+    <div class="section-heading"><div><p class="eyebrow">01 / Dynamic rendering</p><h2 id="demo-title">Across frames, reuse what persists.</h2></div><p>One scene in motion.<br>Two rendering paths, synchronized.</p></div>
+    <div class="demo-shell">
+      <div class="scene-tabs" role="group" aria-label="Choose a rendered scene">
+        <button data-scene="flame_steak" aria-pressed="true">Flame Steak</button><button data-scene="dance3" aria-pressed="false">Dance3</button><button data-scene="coffee_martini" aria-pressed="false">Coffee Martini</button><button data-scene="actor1_4" aria-pressed="false">Actor1_4</button><button data-scene="cook_spinach" aria-pressed="false">Cook Spinach</button><button data-scene="sear_steak" aria-pressed="false">Sear Steak</button>
+      </div>
+      <div class="viewer" id="viewer">
+        <canvas id="comparison" width="960" height="720" role="img" aria-label="Synchronized Baseline and GSPIM renderings of Flame Steak">Synchronized comparison of Baseline and GSPIM renderings.</canvas>
+        <img id="poster" src="media/flame_steak-poster.jpg" alt="GSPIM rendering of the Flame Steak scene" width="960" height="720">
+        <video id="paired-video" muted playsinline loop preload="metadata" aria-hidden="true"></video>
+        <div class="video-label left">Baseline</div><div class="video-label right">GSPIM</div>
+        <div id="split-line" class="split-line" aria-hidden="true"><span>↔</span></div>
+        <input id="comparison-split" class="split-input" type="range" min="0" max="100" value="50" aria-label="Baseline and GSPIM comparison divider">
+        <p id="video-status" class="video-status" role="status">Loading synchronized renderings…</p>
+      </div>
+      <div class="playback"><button id="video-toggle" class="icon-button" aria-label="Play renderings">▶</button><label class="sr-only" for="video-time">Frame</label><input id="video-time" type="range" min="0" max="299" step="1" value="0"><output id="frame-counter" for="video-time">001 / 300</output><span class="playback-rate">30 fps playback</span></div>
+    </div>
+    <div class="demo-caption"><p><strong>4DGS-1K · held-out view</strong><br>Drag the divider to compare the same frame. GSPIM uses the dataflow rendering path.</p><div class="quality-readout"><span>PSNR <strong id="demo-psnr">33.271 / 33.268 dB</strong></span><span>SSIM <strong id="demo-ssim">0.9614 / 0.9614</strong></span><small>Baseline / GSPIM · full-sequence averages</small></div></div>
+    <div class="metrics"><div><strong>5.36<span>×</span></strong><p>Geometric-mean speedup</p></div><div><strong>4.99<span>×</span></strong><p>Geometric-mean energy efficiency</p></div><div><strong>0.006<span> dB</span></strong><p>Maximum scene-level PSNR difference</p></div></div>
+    <p class="metric-scope">Three 4DGS methods × six dynamic scenes · optimized frame-by-frame AGX Orin baseline</p>
+  </section>
+
+  <section class="overview wrap" aria-labelledby="idea-title"><p class="eyebrow">The idea</p><h2 id="idea-title">Dynamic scenes change.<br>Much of the work stays shared.</h2><div class="overview-copy"><p>Adjacent frames often access overlapping Gaussian sets and retain similar depth relationships. Processing each frame in isolation repeatedly loads shared attributes and sorts nearly unchanged data.</p><p>GSPIM filters inactive data near memory, reuses active attributes and stable depth order across a temporal window, and overlaps memory-side preparation with GPU rendering.</p></div></section>
+
+  <section id="dataflow" class="dataflow-section" aria-labelledby="dataflow-title"><div class="wrap">
+    <div class="section-heading"><div><p class="eyebrow">02 / Follow the data</p><h2 id="dataflow-title">One window. Five coordinated stages.</h2></div><p>Polymorphic PIM makes decisions.<br>HCF reorganizes data. The GPU renders.</p></div>
+    <div class="flow-controls"><div class="window-control"><label for="window-width">Temporal window</label><input id="window-width" type="range" min="2" max="5" value="5"><output id="window-value" for="window-width">5 frames</output></div><button id="flow-toggle" class="button small" aria-pressed="false">Play stages <span aria-hidden="true">▶</span></button></div>
+    <div class="flow-explorer">
+      <div class="stage-list" role="group" aria-label="Explore dataflow stages">
+        <button data-stage="0" aria-pressed="true"><span>S1</span><div>Filter & compact<small>PPIM + HCF</small></div><b>↗</b></button>
+        <button data-stage="1" aria-pressed="false"><span>S2</span><div>Generate across frames<small>GPU</small></div><b>↗</b></button>
+        <button data-stage="2" aria-pressed="false"><span>S3</span><div>Classify depth stability<small>GPU + PPIM + HCF</small></div><b>↗</b></button>
+        <button data-stage="3" aria-pressed="false"><span>S4</span><div>Sort, merge & batch<small>GPU</small></div><b>↗</b></button>
+        <button data-stage="4" aria-pressed="false"><span>S5</span><div>Render & prepare next<small>GPU + HCF</small></div><b>↗</b></button>
+      </div>
+      <div class="flow-visual" id="flow-visual" data-active="0">
+        <div class="frame-strip" id="frame-strip" aria-label="Frames in the current temporal window"></div>
+        <div class="memory-label"><span>LPDDR5 / near memory</span><span>Shared across the window</span></div>
+        <div class="memory-path"><div class="flow-node ppim"><span class="node-tag">PPIM</span><strong>Activity decisions</strong><div class="primitive-pool" aria-hidden="true"></div></div><span class="flow-arrow" aria-hidden="true">→</span><div class="flow-node hcf"><span class="node-tag">HCF</span><strong>Active Buffer</strong><div class="packed-pool" aria-hidden="true"></div></div></div>
+        <div class="flow-connector" aria-hidden="true"><i></i><span>contiguous active attributes</span></div>
+        <div class="gpu-box"><span class="node-tag">GPU</span><div class="generation">Generate frame-specific 3D Gaussians</div><div class="sort-path"><div class="stable-path"><span class="sort-label">Stable set</span><div class="tokens stable-tokens"><i>A</i><i>B</i><i>C</i><i>D</i></div><small>Sort once per window</small></div><div class="unstable-path"><span class="sort-label">Unstable set</span><div class="tokens unstable-tokens"><i>u</i><i>v</i></div><small>Sort separately per frame</small></div></div><div class="batch-rail"><strong>L2-sized shared batch</strong><span>Attributes once · local order per frame</span></div><div class="render-frames" id="render-frames"></div></div>
+        <div class="next-buffer"><span class="buffer-a">GPU renders batch A</span><span aria-hidden="true">⇄</span><span class="buffer-b">HCF prepares batch B in DRAM</span></div>
+      </div>
+    </div>
+    <div class="stage-explanation" aria-live="polite"><span id="stage-number">S1</span><p id="stage-description">PPIM reads local temporal fields and marks primitives active in the current window. HCF packs selected records into a contiguous Active Buffer before the GPU loads complete attributes.</p></div>
+    <p class="figure-note">Conceptual dataflow. The runtime adapts the next window between two and five frames using depth stability.</p>
+    <div class="scheduling"><div><p class="eyebrow">Hybrid dataflow scheduling</p><h3>Prepare the next work<br>while the GPU renders.</h3><p>Block-level pipelining connects S1–S3. Batch-level pipelining overlaps preparation with rendering, while S1 of the next window runs alongside S4–S5 of the current one.</p></div><a href="media/pipeline.svg" class="paper-figure" target="_blank" rel="noopener"><img src="media/pipeline.svg" alt="Paper diagram comparing serialized execution with block, batch, and cross-window pipelining" loading="lazy"><span>Open scheduling figure ↗</span></a></div>
+    <details class="architecture"><summary>Inside polymorphic PIM and the hierarchical compaction fabric <span>+</span></summary><a href="media/architecture.svg" target="_blank" rel="noopener"><img src="media/architecture.svg" alt="GSPIM architecture with GPU, PPIM selection, HCF data reorganization, and LPDDR5 memory banks" loading="lazy"></a></details>
+  </div></section>
+
+  <section id="results" class="wrap results-section" aria-labelledby="results-title">
+    <div class="section-heading"><div><p class="eyebrow">03 / Evaluation</p><h2 id="results-title">The gains, scene by scene.</h2></div><p>Separate the effects of dataflow,<br>near-memory execution, and overlap.</p></div>
+    <div class="model-tabs" role="group" aria-label="Choose model for performance results"><button data-model="0" aria-pressed="true">4DGS-1K</button><button data-model="1" aria-pressed="false">Ex4DGS</button><button data-model="2" aria-pressed="false">Anchored 4DGS</button></div>
+    <div class="chart-panel"><div class="chart-head"><span>Speedup over optimized AGX Orin <small>higher is better</small></span><strong id="model-mean">6.66× <small>Full GSPIM geomean</small></strong></div><div id="performance-chart" role="img" aria-label="Performance comparison for 4DGS-1K"></div><div class="chart-legend"><span><i class="dataflow-color"></i>Dataflow only</span><span><i class="pim-color"></i>PIM only</span><span><i class="serial-color"></i>Dataflow + PIM, serial</span><span><i class="full-color"></i>Full GSPIM</span></div></div>
+    <p class="evaluation-scope">Evaluation combines a GPU–PIM model calibrated to Jetson AGX Orin 64 GB with a 1z DRAM physical implementation of the added circuits. Full GSPIM adds hybrid scheduling to the combined dataflow and PIM design.</p>
+    <details class="data-table"><summary>View all 18 scene–model combinations <span>+</span></summary><div class="table-scroll"><table><caption>Speedup relative to the optimized frame-by-frame GPU baseline (1.0000×)</caption><thead><tr><th scope="col">Model</th><th scope="col">Scene</th><th scope="col">Dataflow</th><th scope="col">PIM only</th><th scope="col">Serial</th><th scope="col">Full GSPIM</th></tr></thead><tbody id="results-body"></tbody></table></div></details>
+    <details class="energy-details"><summary>Energy efficiency across the same workloads <span>+</span></summary><p>Full-system energy efficiency includes PIM dynamic and leakage energy and LPDDR5 active and background energy.</p><a href="media/energy.svg" target="_blank" rel="noopener"><img src="media/energy.svg" alt="Energy-efficiency results from the paper: full GSPIM achieves a 4.99 times geometric-mean improvement" loading="lazy"></a></details>
+  </section>
+
+  <section id="artifact" class="artifact-section"><div class="wrap artifact-grid"><div><p class="eyebrow">04 / Explore & reproduce</p><h2>From the paper<br>to the running pipeline.</h2><p>The artifact includes the CUDA rendering pipeline, polymorphic PIM and HCF models, hardware evaluation, and scripts for the three 4DGS workloads.</p><a class="button primary" href="https://doi.org/10.5281/zenodo.21447096">Open the archived artifact ↗</a><span class="doi">DOI: 10.5281/zenodo.21447096</span></div><div class="artifact-links"><a href="https://github.com/MAdrid1011/GSPIM"><span>01</span><div>Source code<small>GPU dataflow, runtime, and PIM models</small></div><b>↗</b></a><a href="https://github.com/MAdrid1011/GSPIM/blob/master/docs/setup.md"><span>02</span><div>Reproduction guide<small>Environment, dependencies, and hardware setup</small></div><b>↗</b></a><a href="https://github.com/MAdrid1011/GSPIM/releases/tag/checkpoints-v1.1"><span>03</span><div>Model checkpoints<small>Three methods, six scenes, verified inputs</small></div><b>↗</b></a><a href="https://github.com/MAdrid1011/GSPIM/blob/master/docs/running.md"><span>04</span><div>Run the evaluation<small>Performance, ablation, and quality outputs</small></div><b>↗</b></a></div></div></section>
+
+  <section id="citation" class="wrap citation-section"><div class="section-heading"><div><p class="eyebrow">Citation</p><h2>Build on GSPIM.</h2></div><button id="copy-citation" class="button small">Copy BibTeX</button></div><pre><code id="bibtex">@inproceedings{ma2027gspim,
+  title     = {GSPIM: A Temporal-Locality-Aware 4D Gaussian Splatting
+               Accelerator with Polymorphic PIM and Multi-Frame Rendering Dataflow},
+  author    = {Ma, Zirui and Fan, Zhihua and Wu, Haibin and Fan, Dongrui
+               and Ye, Xiaochun and Li, Wenming},
+  booktitle = {IEEE International Symposium on High-Performance Computer Architecture (HPCA)},
+  year      = {2027},
+  eprint    = {2611.04804},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/2611.04804}
+}</code></pre><span id="copy-status" role="status"></span></section>
+</main>
+<footer class="wrap"><a class="brand" href="#">GSPIM <span>HPCA ’27</span></a><p>Rendered scenes: <a href="https://github.com/facebookresearch/Neural_3D_Video">Neural 3D Video</a>, Mobile-Stage, and ENeRF-Outdoor.<br><a href="https://github.com/MAdrid1011/GSPIM/blob/master/docs/PROJECT_PAGE.md">Demo sources & reproduction</a> · <a href="https://madrid1011.github.io/">Zirui Ma</a> · <a href="https://madrid1011.github.io/SCARF/">SCARF</a></p><a class="back-top" href="#">Back to top ↑</a></footer>
+</body></html>

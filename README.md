@@ -8,6 +8,9 @@ Zirui Ma · Zhihua Fan · Haibin Wu · Dongrui Fan · Xiaochun Ye · Wenming Li
 </p>
 
 <p align="center">
+<a href="https://madrid1011.github.io/GSPIM/">Project Page</a> ·
+<a href="https://arxiv.org/abs/2611.04804">Paper</a> ·
+<a href="https://doi.org/10.5281/zenodo.21447096">Artifact</a> ·
 <a href="#installation">Installation</a> ·
 <a href="#data-and-models">Data &amp; Models</a> ·
 <a href="#evaluation">Evaluation</a> ·
