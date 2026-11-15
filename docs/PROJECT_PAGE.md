@@ -4,12 +4,18 @@ The project page is published at <https://madrid1011.github.io/GSPIM/>.
 It is a buildless HTML/CSS/JavaScript site in `docs/`. The Pages workflow publishes
 this directory when changes reach `master`.
 
+Preserve the existing GSPIM visual design, section layout, colors, and interactive
+components. Use conventional paper section titles, including Abstract, Dataflow
+and Architecture, Qualitative Visualization, Quantitative Comparison, Artifact,
+and BibTeX. Do not add acceptance banners, promotional headings, numbered section
+kickers, oversized metric cards, or small-print clarification blocks.
+
 ## Content and results
 
 - `index.html` contains the paper title, authors, links, explanatory text, and citation.
 - `site.js` contains the 18 scene/model ablation rows and the six 4DGS-1K quality rows.
-  Dataflow, PIM-only, Serial, and Full are kept in that order. Geometric means are
-  computed from the displayed rows. The headline results are 5.36× speedup,
+  Dataflow, PIM-only, Serial, and Full are kept in that order. The paper reports
+  5.36× speedup,
   4.99× system energy efficiency, and 0.006 dB maximum scene-level PSNR difference.
 - `media/architecture.svg`, `pipeline.svg`, and `energy.svg` are the current paper figures.
 - The five-stage explorer is a conceptual illustration. Its window control selects

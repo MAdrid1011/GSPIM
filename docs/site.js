@@ -169,7 +169,6 @@ new IntersectionObserver(entries => { if (!entries[0].isIntersecting) stopStages
 
 const colors = ['#b0a6d5','#8dbab0','#e9c58e','#5b538e'];
 const configNames = ['Dataflow only','PIM only','Dataflow + PIM, serial','Full GSPIM'];
-const geomean = values => Math.exp(values.reduce((sum, value) => sum + Math.log(value), 0) / values.length);
 let selectedModel = 0;
 function drawChart() {
   const model = performance[selectedModel];
@@ -216,7 +215,6 @@ function drawChart() {
   }
   $('performance-chart').innerHTML = content + '</svg>';
   $('performance-chart').setAttribute('aria-label', `${model.name} speedup by scene`);
-  $('model-mean').innerHTML = `${geomean(model.values.map(row => row[3])).toFixed(2)}× <small>Full GSPIM geomean</small>`;
 }
 document.querySelectorAll('[data-model]').forEach(button => button.addEventListener('click', () => {
   selectedModel = Number(button.dataset.model);
