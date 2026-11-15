@@ -45,7 +45,7 @@
   }
 
   function classification() {
-    const sequences = [[25,26,25,26,26],[39,40,39,40,40],[54,54,53,54,54],[69,69,68,69,69],[22,54,32,65,28],[70,45,62,37,66]];
+    const sequences = [[25,26,25,26,26],[39,40,39,40,40],[54,54,53,54,54],[69,69,68,69,69],[32,47,18,60,61],[61,33,46,46,18]];
     const ids = ['A','B','C','D','u','v'];
     return `${title()}<div class="depth-input anim-box"><div class="anim-label">GPU · camera-space depth</div><div class="depth-axis"><span></span>${Array.from({length:width},(_,f)=>`<span>${frameName(f)}</span>`).join('')}<span></span></div>${ids.map((id,i)=>`<div class="depth-sequence ${i<4?'depth-stable':'depth-unstable'}">${token(id)}<div class="depth-samples" style="--frames:${width}">${sequences[i].slice(0,width).map((depth,f)=>`<div><i style="--depth:${depth}%;--i:${f}"></i></div>`).join('')}</div><b class="class-result">${i<4?'Stable':'Unstable'}</b></div>`).join('')}</div>
       <div class="classify-gate"><span class="operator">PPIM</span><strong>Stability threshold</strong><span class="threshold-flash">SS &gt; τ<sub>s</sub></span></div>
