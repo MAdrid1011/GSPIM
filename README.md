@@ -8,24 +8,30 @@ Zirui Ma · Zhihua Fan · Haibin Wu · Dongrui Fan · Xiaochun Ye · Wenming Li
 </p>
 
 <p align="center">
-<a href="https://madrid1011.github.io/GSPIM/">Project Page</a> ·
+<a href="https://madrid1011.github.io/GSPIM/"><b>Project Page</b></a> ·
 <a href="https://arxiv.org/abs/2611.04804">Paper</a> ·
 <a href="https://doi.org/10.5281/zenodo.21447096">Artifact</a> ·
 <a href="#installation">Installation</a> ·
 <a href="#data-and-models">Data &amp; Models</a> ·
 <a href="#evaluation">Evaluation</a> ·
 <a href="https://github.com/MAdrid1011/GSPIM/releases/tag/checkpoints-v1.1">Checkpoints</a> ·
-<a href="#documentation">Documentation</a>
+<a href="#documentation">Documentation</a> ·
+<a href="#citation">BibTeX</a>
 </p>
 
 <p align="center">
-<img src="docs/assets/overview.png" alt="GSPIM overview: temporal filtering, multi-frame reuse, and near-memory execution" width="100%">
+<a href="https://madrid1011.github.io/GSPIM/"><img src="docs/assets/overview.png" alt="GSPIM overview: temporal filtering, multi-frame reuse, and near-memory execution" width="100%"></a>
 </p>
 
 GSPIM accelerates dynamic Gaussian splatting on Jetson AGX Orin by combining
 Polymorphic PIM, multi-frame rendering, and overlapping GPU/PIM execution.
 This repository provides the CUDA implementation, PPIM/HCF hardware source,
 and evaluation pipeline for 4DGS-1K, Ex4DGS, and Anchored 4DGS across six scenes.
+
+Visit the **[project page](https://madrid1011.github.io/GSPIM/)** for rendered
+scene comparisons, an animated dataflow walkthrough, and interactive performance
+plots. To reproduce the results, follow **[Installation](#installation)** →
+**[Data and models](#data-and-models)** → **[Evaluation](#evaluation)**.
 
 ## Installation
 
@@ -108,6 +114,24 @@ files, traces, and results on an external disk. Model labels in figures are
 Rendering and scheduling live in `gspim/`, checkpoint adapters in `integrations/`,
 training source in `gspim/training/`, and RTL in `hardware/`. Independent algorithm
 references and functional checks are in `reference_model/` and `tests/`.
+
+## Citation
+
+If you use GSPIM in your research, please cite the paper:
+
+```bibtex
+@inproceedings{ma2027gspim,
+  title     = {GSPIM: A Temporal-Locality-Aware 4D Gaussian Splatting
+               Accelerator with Polymorphic PIM and Multi-Frame Rendering Dataflow},
+  author    = {Zirui Ma and Zhihua Fan and Haibin Wu and Dongrui Fan
+               and Xiaochun Ye and Wenming Li},
+  booktitle = {IEEE International Symposium on High-Performance Computer Architecture (HPCA)},
+  year      = {2027},
+  eprint    = {2611.04804},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/2611.04804}
+}
+```
 
 ## Acknowledgments
 
