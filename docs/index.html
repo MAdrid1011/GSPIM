@@ -13,6 +13,7 @@
   <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
   <script defer src="site.js"></script>
+  <script defer src="dataflow.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -54,7 +55,7 @@
 
   <section id="dataflow" class="dataflow-section" aria-labelledby="dataflow-title"><div class="wrap">
     <div class="section-heading"><h2 id="dataflow-title">Dataflow and Architecture</h2></div>
-    <div class="flow-controls"><div class="window-control"><label for="window-width">Temporal window</label><input id="window-width" type="range" min="2" max="5" value="5"><output id="window-value" for="window-width">5 frames</output></div><button id="flow-toggle" class="button small" aria-pressed="false">Play stages <span aria-hidden="true">▶</span></button></div>
+    <div class="flow-controls"><div class="window-control"><label for="window-width">Temporal window</label><input id="window-width" type="range" min="2" max="5" value="5"><output id="window-value" for="window-width">5 frames</output></div><div class="animation-controls"><button id="flow-step" class="button small">Next step →</button><button id="flow-toggle" class="button small" aria-pressed="true">Pause animation Ⅱ</button></div></div>
     <div class="flow-explorer">
       <div class="stage-list" role="group" aria-label="Explore dataflow stages">
         <button data-stage="0" aria-pressed="true"><span>S1</span><div>Filter & compact<small>PPIM + HCF</small></div><b>↗</b></button>
@@ -64,12 +65,8 @@
         <button data-stage="4" aria-pressed="false"><span>S5</span><div>Render & prepare next<small>GPU + HCF</small></div><b>↗</b></button>
       </div>
       <div class="flow-visual" id="flow-visual" data-active="0">
-        <div class="frame-strip" id="frame-strip" aria-label="Frames in the current temporal window"></div>
-        <div class="memory-label"><span>LPDDR5 / near memory</span><span>Shared across the window</span></div>
-        <div class="memory-path"><div class="flow-node ppim"><span class="node-tag">PPIM</span><strong>Activity decisions</strong><div class="primitive-pool" aria-hidden="true"></div></div><span class="flow-arrow" aria-hidden="true">→</span><div class="flow-node hcf"><span class="node-tag">HCF</span><strong>Active Buffer</strong><div class="packed-pool" aria-hidden="true"></div></div></div>
-        <div class="flow-connector" aria-hidden="true"><i></i><span>contiguous active attributes</span></div>
-        <div class="gpu-box"><span class="node-tag">GPU</span><div class="generation">Generate frame-specific 3D Gaussians</div><div class="sort-path"><div class="stable-path"><span class="sort-label">Stable set</span><div class="tokens stable-tokens"><i>A</i><i>B</i><i>C</i><i>D</i></div><small>Sort once per window</small></div><div class="unstable-path"><span class="sort-label">Unstable set</span><div class="tokens unstable-tokens"><i>u</i><i>v</i></div><small>Sort separately per frame</small></div></div><div class="batch-rail"><strong>L2-sized shared batch</strong><span>Attributes once · local order per frame</span></div><div class="render-frames" id="render-frames"></div></div>
-        <div class="next-buffer"><span class="buffer-a">GPU renders batch A</span><span aria-hidden="true">⇄</span><span class="buffer-b">HCF prepares batch B in DRAM</span></div>
+        <div class="stage-animation" id="stage-animation" role="img" aria-label="Temporal filtering and compaction animation"></div>
+        <div class="animation-steps" id="animation-steps"></div>
       </div>
     </div>
     <div class="stage-explanation" aria-live="polite"><span id="stage-number">S1</span><p id="stage-description">PPIM reads local temporal fields and marks primitives active in the current window. HCF packs selected records into a contiguous Active Buffer before the GPU loads complete attributes.</p></div>
@@ -81,7 +78,6 @@
     <div class="section-heading"><h2 id="results-title">Quantitative Comparison</h2></div>
     <div class="model-tabs" role="group" aria-label="Choose model for performance results"><button data-model="0" aria-pressed="true">4DGS-1K</button><button data-model="1" aria-pressed="false">Ex4DGS</button><button data-model="2" aria-pressed="false">Anchored 4DGS</button></div>
     <div class="chart-panel"><div class="chart-head"><span>Speedup over AGX Orin</span></div><div id="performance-chart" role="img" aria-label="Performance comparison for 4DGS-1K"></div><div class="chart-legend"><span><i class="dataflow-color"></i>Dataflow only</span><span><i class="pim-color"></i>PIM only</span><span><i class="serial-color"></i>Dataflow + PIM, serial</span><span><i class="full-color"></i>Full GSPIM</span></div></div>
-    <details class="data-table"><summary>Detailed Results <span>+</span></summary><div class="table-scroll"><table><caption>Speedup relative to the optimized frame-by-frame GPU baseline (1.0000×)</caption><thead><tr><th scope="col">Model</th><th scope="col">Scene</th><th scope="col">Dataflow</th><th scope="col">PIM only</th><th scope="col">Serial</th><th scope="col">Full GSPIM</th></tr></thead><tbody id="results-body"></tbody></table></div></details>
     <details class="energy-details"><summary>Energy Efficiency <span>+</span></summary><a href="media/energy.svg" target="_blank" rel="noopener"><img src="media/energy.svg" alt="Energy-efficiency results from the paper: full GSPIM achieves a 4.99 times geometric-mean improvement" loading="lazy"></a></details>
   </section>
 

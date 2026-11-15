@@ -18,8 +18,13 @@ kickers, oversized metric cards, or small-print clarification blocks.
   5.36× speedup,
   4.99× system energy efficiency, and 0.006 dB maximum scene-level PSNR difference.
 - `media/architecture.svg`, `pipeline.svg`, and `energy.svg` are the current paper figures.
-- The five-stage explorer is a conceptual illustration. Its window control selects
-  two to five illustrative frames; it does not run the rendering pipeline in the browser.
+- `dataflow.js` provides a separate animated process for each of the five stages:
+  activity selection and compaction, shared-input generation, depth classification,
+  sorting/merging/batching, and DRAM double buffering. It loops the internal steps
+  of the selected stage and supports pause and single-step controls. Its window
+  control selects two to five illustrative frames. This is a process illustration,
+  not a rendering pipeline running in the browser.
+- Results are presented as model-selectable charts, without an expanded data table.
 
 ## Rendered videos
 

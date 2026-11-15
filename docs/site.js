@@ -124,49 +124,6 @@ new IntersectionObserver(entries => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause(); else playVideo(); });
 setScene('flame_steak');
 
-const stageDescriptions = [
-  'PPIM reads local temporal fields and marks primitives active in the current window. HCF packs selected records into a contiguous Active Buffer before the GPU loads complete attributes.',
-  'The GPU reuses the Active Buffer across frame timestamps to generate each frame’s 3D means and covariances. Representation-specific inputs become a common multi-frame 3D Gaussian format.',
-  'The GPU computes depth variation, PPIM classifies stability, and HCF reorganizes indices and sorting keys into stable and unstable sets. Source attributes and per-frame geometry stay in their original regions.',
-  'The GPU sorts stable primitives once using window-minimum depth, sorts unstable primitives per frame, and merges the lists. Shared stable boundaries align batches that fit in L2, with a local render order for each frame.',
-  'One load of the shared attribute batch serves every frame in the window. The GPU composites in each frame’s local order while HCF prepares the next batch in the other DRAM buffer.',
-];
-let stage = 0;
-let stageTimer = null;
-function setStage(index) {
-  stage = index;
-  $('flow-visual').dataset.active = index;
-  $('stage-number').textContent = `S${index + 1}`;
-  $('stage-description').textContent = stageDescriptions[index];
-  document.querySelectorAll('[data-stage]').forEach(button => button.setAttribute('aria-pressed', Number(button.dataset.stage) === index));
-}
-function stopStages() {
-  clearInterval(stageTimer);
-  stageTimer = null;
-  $('flow-toggle').textContent = 'Play stages ▶';
-  $('flow-toggle').setAttribute('aria-pressed', 'false');
-  $('flow-visual').classList.remove('playing');
-}
-$('flow-toggle').addEventListener('click', () => {
-  if (stageTimer) { stopStages(); return; }
-  stageTimer = setInterval(() => setStage((stage + 1) % 5), 3200);
-  $('flow-toggle').textContent = 'Pause stages Ⅱ';
-  $('flow-toggle').setAttribute('aria-pressed', 'true');
-  $('flow-visual').classList.add('playing');
-});
-document.querySelectorAll('[data-stage]').forEach(button => button.addEventListener('click', () => { stopStages(); setStage(Number(button.dataset.stage)); }));
-document.querySelector('.primitive-pool').innerHTML = '<i></i>'.repeat(21);
-document.querySelector('.packed-pool').innerHTML = '<i></i>'.repeat(14);
-function setWindow() {
-  const width = Number($('window-width').value);
-  $('window-value').value = `${width} frames`;
-  $('frame-strip').innerHTML = Array.from({length:width}, (_, i) => `<div><i></i>t${i ? ` + ${i}` : ''}</div>`).join('');
-  $('render-frames').innerHTML = Array.from({length:width}, (_, i) => `<span>Frame ${i+1}</span>`).join('');
-}
-$('window-width').addEventListener('input', setWindow);
-setWindow();
-new IntersectionObserver(entries => { if (!entries[0].isIntersecting) stopStages(); }).observe($('flow-visual'));
-
 const colors = ['#b0a6d5','#8dbab0','#e9c58e','#5b538e'];
 const configNames = ['Dataflow only','PIM only','Dataflow + PIM, serial','Full GSPIM'];
 let selectedModel = 0;
@@ -175,7 +132,7 @@ function drawChart() {
   const compact = window.matchMedia('(max-width:600px)').matches;
   const width = compact ? 640 : 1000;
   const height = compact ? 650 : 390;
-  let content = `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="chart-title chart-description"><title id="chart-title">${model.name} speedup by scene</title><desc id="chart-description">Four configurations over six scenes; the GPU baseline is one. Exact values are in the table below.</desc>`;
+  let content = `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="chart-title chart-description"><title id="chart-title">${model.name} speedup by scene</title><desc id="chart-description">Four configurations over six scenes; the GPU baseline is one. Each bar includes its exact speedup.</desc>`;
   if (compact) {
     const x = 142, plotWidth = 456;
     for (let tick=0; tick<=8; tick+=2) {
@@ -221,7 +178,6 @@ document.querySelectorAll('[data-model]').forEach(button => button.addEventListe
   document.querySelectorAll('[data-model]').forEach(item => item.setAttribute('aria-pressed', item === button));
   drawChart();
 }));
-$('results-body').innerHTML = performance.map(model => model.values.map((row, index) => `<tr${index===0 ? ' class="model-divider"' : ''}><td>${model.name}</td><th scope="row">${scenes[index].name}</th>${row.map(value => `<td>${value.toFixed(4)}×</td>`).join('')}</tr>`).join('')).join('');
 drawChart();
 window.matchMedia('(max-width:600px)').addEventListener('change', drawChart);
 $('copy-citation').addEventListener('click', async () => {
