@@ -111,12 +111,16 @@ def _write_verification(rows: list[dict], output: Path) -> None:
     _write_report(rows, output / "verification.md", plots=True)
 
 
-def _write_report(rows: list[dict], destination: Path, *, plots: bool = False) -> None:
+def _write_report(rows: list[dict], destination: Path, *, plots: bool = False,
+                  source: str | None = None) -> None:
     """Write measured Performance, Ablation and Quality tables."""
     destination.parent.mkdir(parents=True, exist_ok=True)
-    lines = ["# Results", "", "## Speedup", "",
+    lines = ["# Results", ""]
+    if source:
+        lines.extend([source, ""])
+    lines.extend(["## Speedup", "",
              "| Model | Dataset | Dataflow | PIM-only | Serial | Full |",
-             "| --- | --- | ---: | ---: | ---: | ---: |"]
+             "| --- | --- | ---: | ---: | ---: | ---: |"])
     for row in rows:
         lines.append(
             f"| {DISPLAY_NAMES[row['workload']]} | {SCENE_DISPLAY_NAMES[row['scene']]} | "
@@ -130,7 +134,7 @@ def _write_report(rows: list[dict], destination: Path, *, plots: bool = False) -
                   "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"])
     for row in rows:
         lines.append(
-            f"| {DISPLAY_NAMES[row['workload']]} | {SCENE_DISPLAY_NAMES[row['scene']]} | {row['frames']} | "
+            f"| {DISPLAY_NAMES[row['workload']]} | {SCENE_DISPLAY_NAMES[row['scene']]} | {row.get('quality_frames', row['frames'])} | "
             f"{row['psnr_baseline']:.3f} | {row['psnr_dataflow']:.3f} | {row['psnr_full']:.3f} | "
             f"{row['ssim_baseline']:.4f} | {row['ssim_dataflow']:.4f} | {row['ssim_full']:.4f} |"
         )
@@ -309,6 +313,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Prepare inputs or run GSPIM CUDA workloads")
     parser.add_argument("--prepare", action="store_true",
                         help="prepare datasets and check supplied GSPIM checkpoints")
+    parser.add_argument("--reference", type=Path, metavar="PACKAGE",
+                        help="recalculate reports from an AGX Orin reference ZIP or directory")
     parser.add_argument("--workload", choices=(*WORKLOAD_NAMES, "all"), default="all")
     parser.add_argument("--scene", choices=(*SCENES, "all"), default="all")
     parser.add_argument("--out", type=Path, help="report directory (default: outputs/<workload>/<scene>)")
@@ -334,6 +340,29 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--checkpoint and --images require a single --workload and --scene")
     if args.prepare and (args.checkpoint or args.images or args.out):
         parser.error("--prepare uses the registered input paths; path overrides apply to rendering")
+    if args.reference:
+        if (args.prepare or args.checkpoint or args.images or
+                (args.frames, args.repeats, args.warmup) != (10, 4, 100)):
+            parser.error("--reference uses the recorded inputs and measurement settings")
+        from .reference import load_reference
+        try:
+            rows, source = load_reference(args.reference)
+        except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile) as error:
+            print(f"Reference data: {error}", file=sys.stderr)
+            return 1
+        selected = {(workload.name, scene) for workload, scene in pairs}
+        rows = [row for row in rows if (row['workload'], row['scene']) in selected]
+        output = args.out or ROOT / "outputs"
+        print(f"Reference data · AGX Orin · {len(rows)} combinations", flush=True)
+        _write_report(rows, output / "verification.md", plots=True, source=source)
+        for row in rows:
+            folder = output
+            if len(rows) != 1 or args.out is None:
+                name = next(key for key, value in WORKLOAD_NAMES.items() if value == row['workload'])
+                folder = output / name / row['scene']
+            _write_report([row], folder / "summary.md", source=source)
+        print(f"Done · {output / 'verification.md'}", flush=True)
+        return 0
     if args.prepare:
         try:
             problems = prepare(pairs, cache=args.cache)

@@ -14,6 +14,7 @@ Zirui Ma · Zhihua Fan · Haibin Wu · Dongrui Fan · Xiaochun Ye · Wenming Li
 <a href="#installation">Installation</a> ·
 <a href="#data-and-models">Data &amp; Models</a> ·
 <a href="#evaluation">Evaluation</a> ·
+<a href="#reference-results">Reference Results</a> ·
 <a href="https://github.com/MAdrid1011/GSPIM/releases/tag/checkpoints-v1.1">Checkpoints</a> ·
 <a href="#documentation">Documentation</a> ·
 <a href="#citation">BibTeX</a>
@@ -32,6 +33,25 @@ Visit the **[project page](https://madrid1011.github.io/GSPIM/)** for rendered
 scene comparisons, an animated dataflow walkthrough, and interactive performance
 plots. To reproduce the results, follow **[Installation](#installation)** →
 **[Data and models](#data-and-models)** → **[Evaluation](#evaluation)**.
+
+## Reference results
+
+The optional [AGX Orin reference package](https://github.com/MAdrid1011/GSPIM/releases/tag/reference-v1.0)
+contains recorded measurements for all 18 model/scene combinations. On a machine
+with Python 3.11 or 3.12, regenerate the Fig. 10 and Fig. 15 speedup charts and
+Table III quality table through the same entry:
+
+```bash
+git submodule update --init third_party/Golden-Ratio
+python -m pip install -e '.[report]'
+python -m gspim.demo --reference /path/to/gspim-agx-orin-reference-v1.zip --out outputs/reference
+```
+
+This mode recalculates results from the recorded GPU samples, PIM schedule totals,
+and per-frame quality values. It needs only the source and reference package;
+CUDA, checkpoints, datasets, and trace construction are used by the hardware
+evaluation below. See [Reference results](docs/reference.md) for the package
+contents and calculation method.
 
 ## Installation
 
@@ -107,6 +127,7 @@ files, traces, and results on an external disk. Model labels in figures are
 
 | Guide | Contents |
 | --- | --- |
+| [Reference results](docs/reference.md) | Regenerate tables and charts from recorded AGX Orin measurements |
 | [Setup](docs/setup.md) · [Data](docs/data.md) · [Running](docs/running.md) | AGX Orin installation, inputs, and evaluation |
 | [Workloads](docs/workloads.md) · [GPU dataflow](docs/dataflow.md) | Model representations and CUDA rendering |
 | [Architecture](docs/architecture.md) · [Runtime](docs/runtime.md) | PPIM/HCF hardware and GPU/PIM scheduling |

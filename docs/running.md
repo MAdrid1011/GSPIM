@@ -1,5 +1,9 @@
 # Running
 
+To regenerate reports from the optional AGX Orin reference package, follow
+[Reference results](reference.md). The commands below collect new measurements
+on AGX Orin.
+
 ## Evaluate the workloads
 
 Prepare the inputs and evaluate all 18 model/scene combinations:
@@ -68,6 +72,7 @@ external cache.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
+| `--reference` | Unset | Recalculate reports from a reference ZIP or extracted directory |
 | `--frames` | 10 | First consecutive held-out frames, from 2 through 300 |
 | `--repeats` | 4 | Measurement repetitions |
 | `--warmup` | 100 | Warmup windows |
