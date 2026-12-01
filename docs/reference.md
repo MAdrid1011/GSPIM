@@ -7,6 +7,9 @@ provides the measurements from a complete AGX Orin evaluation of the source in
 GPU durations are measured on AGX Orin; PIM durations are produced by the
 repository's scheduling simulator.
 
+The reference data and report-reproduction source are also archived at
+[Zenodo, DOI 10.5281/zenodo.24711455](https://doi.org/10.5281/zenodo.24711455).
+
 ## Regenerate the report
 
 Use Python 3.11 or 3.12. From the repository root, initialize the plotting
