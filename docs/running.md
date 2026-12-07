@@ -15,10 +15,7 @@ python -m gspim.demo
 
 For efficient execution and lower trace-storage requirements, the default uses
 10 consecutive held-out frames, 100 warmup windows, and four repetitions.
-The paper evaluates 300-frame sequences, with 200 frames for Actor1_4. The
-reference tolerance is ±5% for the geometric-mean speedups across all 18
-combinations. Individual scene values vary with the evaluated frame range
-and GPU operating conditions.
+The paper evaluates 300-frame sequences, with 200 frames for Actor1_4.
 
 Use the same entry for one model or scene:
 

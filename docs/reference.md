@@ -1,6 +1,6 @@
 # Reference results
 
-The [reference release](https://github.com/MAdrid1011/GSPIM/releases/tag/reference-v1.1)
+The [reference release](https://github.com/MAdrid1011/GSPIM/releases/tag/reference-v1.2)
 provides the measurements from a complete AGX Orin evaluation of the source in
 [Zenodo record 21447096](https://zenodo.org/records/21447096), commit
 `ef5191b86f325c943af220b74e8a3f4fcb33e232`. It covers three models and six scenes.
