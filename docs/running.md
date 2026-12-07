@@ -15,9 +15,10 @@ python -m gspim.demo
 
 For efficient execution and lower trace-storage requirements, the default uses
 10 consecutive held-out frames, 100 warmup windows, and four repetitions.
-The paper evaluates 300-frame sequences, with 200 frames for Actor1_4. Use a ±5%
-relative speedup difference as the reference tolerance when comparing this
-shorter run with the paper's evaluation.
+The paper evaluates 300-frame sequences, with 200 frames for Actor1_4. The
+reference tolerance is ±5% for the geometric-mean speedups across all 18
+combinations. Individual scene values vary with the evaluated frame range
+and GPU operating conditions.
 
 Use the same entry for one model or scene:
 
@@ -42,14 +43,16 @@ for every model and scene.
 | Evaluation | Standard run | `--frames 300` |
 | --- | --- | --- |
 | GPU measurements | First 10 frames | Full available sequence |
-| PSNR / SSIM | First 10 frames | Full available sequence |
-| PIM trace and schedule | First 10 frames | First 10 frames |
+| PSNR / SSIM | First 10 frames (preview) | Full available sequence (Table III) |
+| PIM trace and schedule | First 10 frames | 10-frame trace validation |
 
-The full-sequence quality pass reuses the compact 10-frame traces to keep trace
-construction and storage small. PIM selection and data reorganization preserve
-the Dataflow images, so Full PSNR/SSIM uses the Dataflow rendering. Trace RGB
-hashes and window decisions are checked against current rendering before each
-measurement.
+The full-sequence quality pass validates the compact 10-frame traces against
+current rendering and writes the quality tables. PIM scheduling and speedup
+charts belong to the 10-frame performance run. Runs with `--frames` greater
+than 10 also produce quality tables. Reusing an output directory for quality
+removes the four generated performance and ablation plot files from that directory.
+PIM selection and data reorganization preserve the Dataflow images, so Full
+PSNR/SSIM uses the Dataflow rendering.
 
 ## Timing and progress
 
@@ -60,7 +63,8 @@ GPU measurements and per-frame PIM schedule times.
 
 The terminal shows the current model and scene, trace preparation, CUDA warmup,
 measurement progress, quality frame counts, and PIM scheduling. Each completed
-combination prints Dataflow, PIM-only, Serial, and Full speedups.
+performance combination prints Dataflow, PIM-only, Serial, and Full speedups.
+Quality combinations print their frame count, PSNR, and SSIM.
 
 Traces are associated with the inputs, device, and recording implementation;
 schedules are associated with the trace and scheduler. Matching traces and
@@ -88,7 +92,10 @@ shows how to place inputs, caches, and results on an external SSD.
 
 ## Results
 
-`verification.md` contains the four speedups and Baseline/Dataflow/Full quality
-columns. `performance.{png,pdf}` and `ablation.{png,pdf}` contain normalized
-speedups; plot labels abbreviate 4DGS-1K as `1K`. Each combination also has a
+For the default 10-frame performance run, `verification.md` contains the four
+speedups (with a geometric-mean summary row across all combinations) and a
+10-frame quality preview; `performance.{png,pdf}` and `ablation.{png,pdf}`
+contain normalized speedups (abbreviating 4DGS-1K as `1K`). For `--frames 300`,
+`verification.md` contains the full-sequence Baseline/Dataflow/Full quality
+table and max scene-mean PSNR/SSIM drop summary. Each combination also has a
 `summary.md`.

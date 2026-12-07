@@ -37,10 +37,10 @@ plots. To reproduce the results, follow **[Installation](#installation)** →
 ## Reference results
 
 The optional AGX Orin reference package is available from
-[GitHub Releases](https://github.com/MAdrid1011/GSPIM/releases/tag/reference-v1.0) and
-[Zenodo](https://doi.org/10.5281/zenodo.24711455). It contains recorded measurements
+[GitHub Releases](https://github.com/MAdrid1011/GSPIM/releases/tag/reference-v1.1) and
+[Zenodo](https://doi.org/10.5281/zenodo.24711454). It contains recorded measurements
 for all 18 model/scene combinations. On a machine
-with Python 3.11 or 3.12, regenerate the Fig. 10 and Fig. 15 speedup charts and
+with Python 3.11 or later, regenerate the Fig. 10 and Fig. 15 speedup charts and
 Table III quality table through the same entry:
 
 ```bash
@@ -99,8 +99,9 @@ python -m gspim.demo
 For efficient execution and lower trace-storage requirements, the default run
 uses 10 frames per scene, with 100 warmup windows and four measurement
 repetitions. The paper evaluates 300-frame sequences, with 200 frames for
-Actor1_4. A ±5% relative difference in speedup is the reference tolerance for
-comparing the shorter run with the paper's evaluation.
+Actor1_4. The reference tolerance is ±5% for the geometric-mean speedups
+across all 18 combinations. Individual scene values vary with the evaluated
+frame range and GPU operating conditions.
 
 Generate the full-sequence quality table with:
 

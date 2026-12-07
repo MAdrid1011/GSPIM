@@ -1,6 +1,6 @@
 # Reference results
 
-The [reference release](https://github.com/MAdrid1011/GSPIM/releases/tag/reference-v1.0)
+The [reference release](https://github.com/MAdrid1011/GSPIM/releases/tag/reference-v1.1)
 provides the measurements from a complete AGX Orin evaluation of the source in
 [Zenodo record 21447096](https://zenodo.org/records/21447096), commit
 `ef5191b86f325c943af220b74e8a3f4fcb33e232`. It covers three models and six scenes.
@@ -8,11 +8,11 @@ GPU durations are measured on AGX Orin; PIM durations are produced by the
 repository's scheduling simulator.
 
 The reference data and report-reproduction source are also archived at
-[Zenodo, DOI 10.5281/zenodo.24711455](https://doi.org/10.5281/zenodo.24711455).
+[Zenodo, DOI 10.5281/zenodo.24711454](https://doi.org/10.5281/zenodo.24711454).
 
 ## Regenerate the report
 
-Use Python 3.11 or 3.12. From the repository root, initialize the plotting
+Use Python 3.11 or later. From the repository root, initialize the plotting
 submodule and install the reporting dependencies:
 
 ```bash
@@ -42,8 +42,12 @@ source as recorded AGX Orin measurements. The plotting functions are shared
 with the hardware evaluation.
 
 This mode runs on the CPU with the reporting dependencies. It uses the recorded
-GPU samples and PIM schedule totals. Fresh GPU measurements, rendering, and PIM
-simulation use the [AGX Orin evaluation workflow](running.md).
+GPU samples and PIM schedule totals. You can also run the CPU-only functional
+test suite (`python -m pip install -e '.[test]' && pytest`) to verify the PPIM
+interpreter, HCF compaction, multi-frame dataflow, and runtime scheduling
+invariants without CUDA. Fresh GPU measurements, rendering, and PIM simulation
+use the [AGX Orin evaluation workflow](running.md). The documented CUDA setup
+and hardware evaluation have been tested on AGX Orin.
 
 ## Data and calculations
 

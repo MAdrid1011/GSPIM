@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import http.client
+import math
 import subprocess
 import tempfile
 from pathlib import Path
@@ -106,30 +107,61 @@ def _validate_trace_images(trace, pipeline) -> None:
         raise ValueError(f"PIM trace window decisions differ from GPU Dataflow: {trace.path}")
 
 
+def _geomean(values: list[float]) -> float:
+    return math.exp(sum(math.log(value) for value in values) / len(values))
+
+
 def _write_verification(rows: list[dict], output: Path) -> None:
     """Write the result tables and plots for the registered runs."""
-    _write_report(rows, output / "verification.md", plots=True)
+    has_pim_speedups = bool(rows) and all(row.get("full_speedup") is not None for row in rows)
+    if not has_pim_speedups:
+        for name in ("performance", "ablation"):
+            for suffix in ("png", "pdf"):
+                (output / f"{name}.{suffix}").unlink(missing_ok=True)
+    _write_report(rows, output / "verification.md", plots=has_pim_speedups)
 
 
 def _write_report(rows: list[dict], destination: Path, *, plots: bool = False,
                   source: str | None = None) -> None:
     """Write measured Performance, Ablation and Quality tables."""
     destination.parent.mkdir(parents=True, exist_ok=True)
+    has_pim_speedups = bool(rows) and all(row.get("full_speedup") is not None for row in rows)
+    total_quality_frames = sum(row.get("quality_frames", row["frames"]) for row in rows)
     lines = ["# Results", ""]
     if source:
         lines.extend([source, ""])
-    lines.extend(["## Speedup", "",
-             "| Model | Dataset | Dataflow | PIM-only | Serial | Full |",
-             "| --- | --- | ---: | ---: | ---: | ---: |"])
-    for row in rows:
-        lines.append(
-            f"| {DISPLAY_NAMES[row['workload']]} | {SCENE_DISPLAY_NAMES[row['scene']]} | "
-            f"{row['gpu_speedup']:.4f} | {row['pim_speedup']:.4f} | "
-            f"{row['pim_dataflow_speedup']:.4f} | {row['full_speedup']:.4f} |")
-    if plots:
-        lines.extend(["", "![Performance](performance.png)"])
-        lines.extend(["", "![Ablation](ablation.png)"])
-    lines.extend(["", "## Quality", "",
+    elif not has_pim_speedups and rows:
+        lines.extend([
+            f"Quality evaluation ({total_quality_frames:,} frames).",
+            "",
+        ])
+    if has_pim_speedups:
+        speedup_frames = sorted({row["frames"] for row in rows})
+        heading = (f"## Speedup ({speedup_frames[0]}-frame evaluation)"
+                   if len(speedup_frames) == 1 else "## Speedup")
+        lines.extend([heading, ""])
+        lines.extend([
+            "| Model | Dataset | Dataflow | PIM-only | Serial | Full |",
+            "| --- | --- | ---: | ---: | ---: | ---: |",
+        ])
+        for row in rows:
+            lines.append(
+                f"| {DISPLAY_NAMES[row['workload']]} | {SCENE_DISPLAY_NAMES[row['scene']]} | "
+                f"{row['gpu_speedup']:.4f} | {row['pim_speedup']:.4f} | "
+                f"{row['pim_dataflow_speedup']:.4f} | {row['full_speedup']:.4f} |")
+        if len(rows) > 1:
+            lines.append(
+                f"| **Geometric Mean** | **All ({len(rows)})** | "
+                f"**{_geomean([row['gpu_speedup'] for row in rows]):.4f}** | "
+                f"**{_geomean([row['pim_speedup'] for row in rows]):.4f}** | "
+                f"**{_geomean([row['pim_dataflow_speedup'] for row in rows]):.4f}** | "
+                f"**{_geomean([row['full_speedup'] for row in rows]):.4f}** |"
+            )
+        if plots:
+            lines.extend(["", "![Performance](performance.png)"])
+            lines.extend(["", "![Ablation](ablation.png)"])
+        lines.append("")
+    lines.extend(["## Quality", "",
                   "| Model | Dataset | Frames | PSNR Base | PSNR Dataflow | PSNR Full | SSIM Base | SSIM Dataflow | SSIM Full |",
                   "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"])
     for row in rows:
@@ -138,8 +170,30 @@ def _write_report(rows: list[dict], destination: Path, *, plots: bool = False,
             f"{row['psnr_baseline']:.3f} | {row['psnr_dataflow']:.3f} | {row['psnr_full']:.3f} | "
             f"{row['ssim_baseline']:.4f} | {row['ssim_dataflow']:.4f} | {row['ssim_full']:.4f} |"
         )
+    if rows:
+        max_psnr_display = max(
+            0.0, *(round(row["psnr_baseline"], 3) - round(row[f"psnr_{mode}"], 3)
+                   for row in rows for mode in ("dataflow", "full"))
+        )
+        max_ssim_display = max(
+            0.0, *(round(row["ssim_baseline"], 4) - round(row[f"ssim_{mode}"], 4)
+                   for row in rows for mode in ("dataflow", "full"))
+        )
+        short_quality = all(row.get("quality_frames", row["frames"]) <= 10 for row in rows)
+        lines.extend([
+            "",
+            f"Evaluated frames: {total_quality_frames:,}.",
+            "",
+            f"Max scene-mean decrease at table precision (Dataflow/Full vs. Base): "
+            f"{max_psnr_display:.3f} dB PSNR, {max_ssim_display:.4f} SSIM.",
+        ])
+        if short_quality and has_pim_speedups:
+            lines.extend([
+                "",
+                "Quality preview. Use `--frames 300` for Table III.",
+            ])
     destination.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    if plots:
+    if plots and has_pim_speedups:
         _write_plots(rows, destination.parent)
 
 
@@ -243,21 +297,24 @@ def _run_pair(workload, scene, *, frames, repeats, warmup, checkpoint, images,
     baseline_ms = measured["baseline_ms"] / run_frames
     dataflow_ms = measured["dataflow_ms"] / run_frames
     trace_frames = trace.frames
+    matched_pim = (run_frames == trace_frames)
     # GPU evaluation is complete; release model storage before CPU simulation.
     del pipeline, model
     gc.collect()
     torch.cuda.empty_cache()
-    from .pim import _schedule_destination
-    destinations = [
-        _schedule_destination(trace, library, config, overlap, cache)
-        for overlap in (True, False)
-    ] + [_schedule_destination(independent, library, config, True, cache, frame_order=True)]
-    with Progress("PIM schedules", total=3,
-                  completed=lambda: sum(path.is_file() for path in destinations)):
-        pim, serial, pim_only = simulate_all(
-            trace, independent, library=library, config=config, cache=cache)
-    if serial.physical_counts != pim.physical_counts:
-        raise ValueError("overlap changed the physical transaction counts")
+    pim = serial = pim_only = None
+    if matched_pim:
+        from .pim import _schedule_destination
+        destinations = [
+            _schedule_destination(trace, library, config, overlap, cache)
+            for overlap in (True, False)
+        ] + [_schedule_destination(independent, library, config, True, cache, frame_order=True)]
+        with Progress("PIM schedules", total=3,
+                      completed=lambda: sum(path.is_file() for path in destinations)):
+            pim, serial, pim_only = simulate_all(
+                trace, independent, library=library, config=config, cache=cache)
+        if serial.physical_counts != pim.physical_counts:
+            raise ValueError("overlap changed the physical transaction counts")
     row = {
         "workload": measured["workload"],
         "scene": measured["scene"],
@@ -268,10 +325,10 @@ def _run_pair(workload, scene, *, frames, repeats, warmup, checkpoint, images,
         "baseline_implementation": measured["baseline_implementation"],
         "gpu_speedup": baseline_ms / dataflow_ms,
         "gpu_dataflow_ms": dataflow_ms,
-        "full_speedup": baseline_ms / (pim.milliseconds / trace_frames),
-        "full_ms": pim.milliseconds / trace_frames,
-        "pim_speedup": baseline_ms / (pim_only.milliseconds / independent.frames),
-        "pim_dataflow_speedup": baseline_ms / (serial.milliseconds / trace_frames),
+        "full_speedup": baseline_ms / (pim.milliseconds / trace_frames) if matched_pim else None,
+        "full_ms": pim.milliseconds / trace_frames if matched_pim else None,
+        "pim_speedup": baseline_ms / (pim_only.milliseconds / independent.frames) if matched_pim else None,
+        "pim_dataflow_speedup": baseline_ms / (serial.milliseconds / trace_frames) if matched_pim else None,
         "psnr_baseline": measured["psnr_baseline"],
         "ssim_baseline": measured["ssim_baseline"],
         "psnr_dataflow": measured["psnr_dataflow"],
@@ -291,8 +348,13 @@ def _run_pair(workload, scene, *, frames, repeats, warmup, checkpoint, images,
     samples.mkdir(parents=True, exist_ok=True)
     (samples / 'measurements.json').write_text(json.dumps(measurements, indent=2), encoding='utf-8')
     _write_report([row], output / "summary.md")
-    print(f"Dataflow {row['gpu_speedup']:.4f}x  PIM-only {row['pim_speedup']:.4f}x  "
-          f"Serial {row['pim_dataflow_speedup']:.4f}x  Full {row['full_speedup']:.4f}x", flush=True)
+    if matched_pim:
+        print(f"Dataflow {row['gpu_speedup']:.4f}x  PIM-only {row['pim_speedup']:.4f}x  "
+              f"Serial {row['pim_dataflow_speedup']:.4f}x  Full {row['full_speedup']:.4f}x", flush=True)
+    else:
+        print(f"Frames {run_frames}  "
+              f"PSNR Base {row['psnr_baseline']:.3f}  Dataflow/Full {row['psnr_dataflow']:.3f}  "
+              f"SSIM Base {row['ssim_baseline']:.4f}  Dataflow/Full {row['ssim_dataflow']:.4f}", flush=True)
     del trace, independent, captured, pim, serial, pim_only, measured
     gc.collect()
     torch.cuda.empty_cache()
@@ -361,6 +423,12 @@ def main(argv: list[str] | None = None) -> int:
                 name = next(key for key, value in WORKLOAD_NAMES.items() if value == row['workload'])
                 folder = output / name / row['scene']
             _write_report([row], folder / "summary.md", source=source)
+        if len(rows) > 1:
+            print(f"Geometric mean ({len(rows)} combinations): "
+                  f"Dataflow {_geomean([row['gpu_speedup'] for row in rows]):.4f}x  "
+                  f"PIM-only {_geomean([row['pim_speedup'] for row in rows]):.4f}x  "
+                  f"Serial {_geomean([row['pim_dataflow_speedup'] for row in rows]):.4f}x  "
+                  f"Full {_geomean([row['full_speedup'] for row in rows]):.4f}x", flush=True)
         print(f"Done · {output / 'verification.md'}", flush=True)
         return 0
     if args.prepare:
@@ -378,10 +446,12 @@ def main(argv: list[str] | None = None) -> int:
         print("Inputs are ready.")
         return 0
 
-    from .pim_memory import prepare_backend
-
     verification: list[dict] = []
-    library, config = prepare_backend(ROOT / "third_party/ramulator2", args.cache)
+    if args.frames <= 10:
+        from .pim_memory import prepare_backend
+        library, config = prepare_backend(ROOT / "third_party/ramulator2", args.cache)
+    else:
+        library = config = None
     from .progress import bar
     for pair_index, (workload, scene) in enumerate(pairs):
         print(f"\n[{pair_index + 1}/{len(pairs)}] {DISPLAY_NAMES[workload.name]} / "
@@ -414,6 +484,12 @@ def main(argv: list[str] | None = None) -> int:
             raise RuntimeError(error or f"{workload.name}/{scene} worker exited with {process.exitcode}")
         verification.append(row)
     _write_verification(verification, args.out or ROOT / "outputs")
+    if len(verification) > 1 and all(row.get("full_speedup") is not None for row in verification):
+        print(f"\nGeometric mean ({len(verification)} combinations): "
+              f"Dataflow {_geomean([row['gpu_speedup'] for row in verification]):.4f}x  "
+              f"PIM-only {_geomean([row['pim_speedup'] for row in verification]):.4f}x  "
+              f"Serial {_geomean([row['pim_dataflow_speedup'] for row in verification]):.4f}x  "
+              f"Full {_geomean([row['full_speedup'] for row in verification]):.4f}x", flush=True)
     print(f"\nDone {bar(len(pairs), len(pairs))}\n"
           f"{(args.out or ROOT / 'outputs') / 'verification.md'}", flush=True)
     return 0
